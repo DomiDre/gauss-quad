@@ -61,8 +61,8 @@ where
 }
 
 /// Solves the symmetric tridiagonal eigenvalue problem `T = Q diag(d) Q^T` in place
-/// using the implicit QL algorithm with Wilkinson shifts (EISPACK `imtql2`), updating
-/// only the first row `z` of `Q`.
+/// using the implicit QL algorithm with Wilkinson shifts (EISPACK `imtql2`,
+/// <https://netlib.org/eispack/imtql2.f>), updating only the first row `z` of `Q`.
 fn implicit_ql_first_row(d: &mut [f64], e: &mut [f64], z: &mut [f64]) {
     let n = d.len();
     assert_eq!(e.len(), n);
@@ -166,10 +166,7 @@ mod tests {
     use core::f64::consts::PI;
 
     fn non_zero(n: usize) -> NonZeroUsize {
-        match NonZeroUsize::new(n) {
-            Some(nz) => nz,
-            None => panic!("degree must be non-zero"),
-        }
+        NonZeroUsize::new(n).expect("degree must be non-zero")
     }
 
     /// Evaluates the orthonormal polynomial basis `P_0(x), ..., P_{n-1}(x)` and
@@ -230,27 +227,21 @@ mod tests {
                 let mut p_prev = 0.0;
                 let mut p_curr = 1.0;
                 let mut norm_sq = 1.0;
-                let mut overflowed = false;
                 for k in 0..n - 1 {
                     let bk = b[k];
                     let b_prev = if k == 0 { 0.0 } else { b[k - 1] };
                     let p_next = ((x - a[k]) * p_curr - b_prev * p_prev) / bk;
-                    if !p_next.is_finite() || p_next.abs() > 1e100 {
-                        overflowed = true;
-                        break;
-                    }
                     norm_sq += p_next * p_next;
                     p_prev = p_curr;
                     p_curr = p_next;
                 }
-                if !overflowed && norm_sq.is_finite() {
-                    let expected_w = scale_factor / norm_sq;
-                    let denom = expected_w.abs().max(scale_factor.abs() * 1e-12).max(1e-300);
-                    assert!(
-                        (w - expected_w).abs() <= weight_tol * denom,
-                        "n={n}[{idx}] (x={x}): weight mismatch got={w} expected={expected_w}"
-                    );
-                }
+                assert!(norm_sq.is_finite());
+                let expected_w = scale_factor / norm_sq;
+                let denom = expected_w.abs().max(scale_factor.abs() * 1e-12).max(1e-300);
+                assert!(
+                    (w - expected_w).abs() <= weight_tol * denom,
+                    "n={n}[{idx}] (x={x}): weight mismatch got={w} expected={expected_w}"
+                );
             }
         }
     }
@@ -355,5 +346,23 @@ mod tests {
         let pairs_nan = golub_welsch(non_zero(4), |_| f64::NAN, |_| 1.0, 1.0);
         assert_eq!(pairs_nan.len(), 4);
         assert!(pairs_nan.iter().all(|(x, _)| x.is_nan()));
+    }
+
+    #[test]
+    fn hypot_one_and_underflow_recovery() {
+        assert_eq!(hypot_one(f64::INFINITY), f64::INFINITY);
+        assert_eq!(hypot_one(f64::NEG_INFINITY), f64::INFINITY);
+        assert_abs_diff_eq!(hypot_one(0.0), 1.0);
+        assert_abs_diff_eq!(hypot_one(3.0 / 4.0), 5.0 / 4.0, epsilon = 1e-15);
+        assert_abs_diff_eq!(hypot_one(1e200), 1e200, epsilon = 1e185);
+
+        // Subnormal off-diagonal elements trigger the underflow recovery path (f == 0.0, g == 0.0).
+        let mut d = [0.0, 0.0, 1e-308];
+        let mut e = [1e-320, 1e-320, 0.0];
+        let mut z = [1.0, 0.0, 0.0];
+        implicit_ql_first_row(&mut d, &mut e, &mut z);
+        assert!(d.iter().all(|x| x.is_finite()));
+        let norm_sq: f64 = z.iter().map(|v| v * v).sum();
+        assert_abs_diff_eq!(norm_sq, 1.0, epsilon = 1e-12);
     }
 }
