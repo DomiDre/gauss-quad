@@ -14,7 +14,6 @@ rust-version = "1.89.0"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-nalgebra = { version = "0.35", default-features = false, features = ["alloc"] }
 serde = { version = "1.0.204", default-features = false, features = ["alloc", "derive"], optional = true }
 rkyv = { version = "0.8.16", default-features = false, features = ["alloc"], optional = true }
 rayon = { version = "1.11.0", default-features = false, optional = true }
@@ -29,7 +28,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 default = ["libm"]
 # Depends on the [`libm`](https://crates.io/crates/libm) crate and uses it as the math backend.
 # Does nothing if the `std` feature is enabled.
-libm = ["dep:libm", "nalgebra/libm"]
+libm = ["dep:libm"]
 # Implements the `Serialize` and `Deserialize` traits from the [`serde`](https://crates.io/crates/serde) crate for the quadrature rule structs.
 serde = ["dep:serde"]
 # Implements the `Serialize`, `Deserialize` and `Archuve` traits from the [`rkyv`](https://crates.io/crates/rkyv) crate for the quadrature rule structs.
@@ -37,10 +36,10 @@ rkyv = ["dep:rkyv"]
 # Enables a parallel version of the `integrate` function on the quadrature rule structs through the [`rayon`](https://crates.io/crates/serde) crate.
 # Can speed up integration if evaluating the integrand is expensive (takes ≫100 µs).
 # `rayon` depends on the standard library, so this also enables the `std` feature.
-rayon = ["dep:rayon", "std", "nalgebra/rayon"]
+rayon = ["dep:rayon", "std"]
 # Link the standard library and use it as the math backend.
 # When this feature is disabled the crate is `no_std` compatible.
-std = ["nalgebra/std"]
+std = []
 # Derives relevant traits from the [`zerocopy`](https://crates.io/crates/zerocopy) crate.
 zerocopy = ["dep:zerocopy"]
 
