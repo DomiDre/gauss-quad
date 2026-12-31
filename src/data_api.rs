@@ -559,7 +559,6 @@ macro_rules! __impl_node_rule {
 mod tests {
     use super::*;
     use alloc::{boxed::Box, vec::Vec};
-    use core::f64;
     use core::num::NonZeroUsize;
 
     #[derive(Debug, Clone, PartialEq)]
