@@ -139,7 +139,7 @@ pub(crate) fn gamma(x: f64) -> f64 {
 mod tests {
     use super::gamma;
     use approx::assert_abs_diff_eq;
-    use core::f64::{self, consts};
+    use core::f64::consts;
 
     #[test]
     fn test_gamma() {
